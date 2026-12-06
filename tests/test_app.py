@@ -154,7 +154,7 @@ class StudyHubTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"Python basics", page.data)
         self.assertIn(b"student1", page.data)
-        self.assertIn(b"Lisättyjä materiaaleja: <strong>1</strong>", page.data)
+        self.assertIn("Lisättyjä materiaaleja: <strong>1</strong>", page.get_data(as_text=True))
         self.assertEqual(self.client.get("/users/999").status_code, 404)
         self.logout()
         self.register("student2")
