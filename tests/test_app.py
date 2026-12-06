@@ -59,14 +59,16 @@ class StudyHubTests(unittest.TestCase):
 
     def test_register_login_logout(self):
         response = self.register()
-        self.assertIn(b"student1", response.data)
+        self.assertIn(b"Oma profiili", response.data)
+        self.assertIn(b"student1", self.client.get("/users/1").data)
         self.assertEqual(self.logout().status_code, 200)
         self.assertEqual(self.client.get("/login").status_code, 200)
         response = self.client.post("/login", data={
             "username": "student1", "password": "safe-password-123",
             "csrf_token": self.csrf(),
         }, follow_redirects=True)
-        self.assertIn(b"student1", response.data)
+        self.assertIn(b"Oma profiili", response.data)
+        self.assertIn(b"student1", self.client.get("/users/1").data)
 
     def test_create_edit_search_delete_material(self):
         self.register()
@@ -152,6 +154,7 @@ class StudyHubTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"Python basics", page.data)
         self.assertIn(b"student1", page.data)
+        self.assertIn(b"Lisättyjä materiaaleja: <strong>1</strong>", page.data)
         self.assertEqual(self.client.get("/users/999").status_code, 404)
         self.logout()
         self.register("student2")
@@ -178,7 +181,7 @@ class StudyHubTests(unittest.TestCase):
         }).status_code, 403)
         self.logout()
         self.assertEqual(self.client.post("/materials/1/comments", data={
-            "content": "Guest", "csrf_token": self.csrf()
+            "content": "Guest"
         }).status_code, 403)
         self.assertEqual(self.client.get("/login").status_code, 200)
         self.client.post("/login", data={"username": "student1",
