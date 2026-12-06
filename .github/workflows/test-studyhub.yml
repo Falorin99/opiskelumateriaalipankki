@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/flask-functional-checks-2026-12-06
+      - main
   workflow_dispatch:
 
 jobs:
