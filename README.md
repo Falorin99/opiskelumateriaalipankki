@@ -1,37 +1,19 @@
 # StudyHub – opiskelumateriaalipankki
 
-StudyHub on Flaskilla ja SQLite-tietokannalla toteutettava opiskelumateriaalien
-jakamissovellus.
+StudyHub on Pythonilla, Flaskilla ja SQLite-tietokannalla toteutettu opiskelumateriaalien jakamissovellus.
 
 ## Sovelluksen toiminnot
 
-- Käyttäjä pystyy luomaan tunnuksen ja kirjautumaan sisään sovellukseen.
-- Käyttäjä pystyy lisäämään opiskelumateriaaleja sekä muokkaamaan ja poistamaan omiaan.
-- Käyttäjä näkee kaikkien käyttäjien lisäämät opiskelumateriaalit.
-- Käyttäjä pystyy etsimään opiskelumateriaaleja nimen tai kuvauksen perusteella.
-- Materiaalille valitaan aihealue ja materiaalin tyyppi tietokannan luokitteluista.
-- Käyttäjäsivut näyttävät käyttäjän materiaalit ja tilastot (suunnitteilla).
-- Käyttäjä voi kommentoida materiaaleja (suunnitteilla).
+- Käyttäjä voi rekisteröityä, kirjautua sisään ja ulos.
+- Käyttäjä voi lisätä opiskelumateriaaleja sekä muokata ja poistaa omiaan.
+- Kaikki käyttäjät voivat nähdä materiaaleja ja etsiä niitä nimen tai kuvauksen perusteella.
+- Materiaalille valitaan aihealue ja tyyppi sekä haluttaessa korkeintaan kolme avainsanaa.
+- Käyttäjäsivu näyttää käyttäjän lisäämät materiaalit, materiaalien määrän ja kirjoitettujen kommenttien määrän.
+- Kirjautunut käyttäjä voi lisätä kommentteja materiaaleihin sekä muokata ja poistaa omia kommenttejaan.
 
-NYKYISET toiminnot:
-- rekisteröityminen, kirjautuminen ja uloskirjautuminen
-- materiaalien luominen, muokkaaminen ja poistaminen (vain omat materiaalit)
-- kaikkien materiaalien selaaminen ja yksittäisen materiaalin avaaminen
-- haku materiaalin nimen tai kuvauksen perusteella
-- aihealueen ja materiaalityypin valinta tietokantaan tallennetuista vaihtoehdoista
-- salasanan tiivistys, CSRF-suojaus, syötteiden tarkistus ja SQL-parametrit
+## Käynnistäminen
 
-**Myöhemmin toteutettavat lopulliset perusvaatimukset:** käyttäjäsivut ja tilastot,
-useiden luokitusarvojen valinta saman luokittelun sisällä sekä kommentit
-(toissijainen tietokohde).
-
-## Asennus ja käynnistäminen
-
-Tarvitset Python 3.12:n (tai muun Flask 3:n kanssa yhteensopivan Python-version)
-sekä SQLite3-komentorivityökalun.
-
-Kloonaa repositorio tai lataa projektin tiedostot samaan kansioon.
-Suorita seuraavat komennot **projektikansiossa**:
+Tarvitset Python 3.10+ -version, Flask 3:n ja `sqlite3`-komentorivityökalun.
 
 ```bash
 python3 -m venv .venv
@@ -42,43 +24,44 @@ sqlite3 studyhub.db < init.sql
 flask --app app run
 ```
 
-Avaa selaimessa **http://127.0.0.1:5000**.
+Avaa http://127.0.0.1:5000 selaimessa.
 
-Tietokanta `studyhub.db` luodaan paikallisesti SQL-tiedostoista. **Tietokantatiedostoa
-ei lisätä GitHubiin.** Jos sinulla on jo vanhan version `studyhub.db`, älä korvaa sitä:
-ota varmuuskopio ennen muutoksia. Tämän version taulurakenne on yhteensopiva
-edellisen StudyHub-version kanssa; uudelleenluontia ei tarvita.
+**Jos sinulla on jo aiempi `studyhub.db`, tee siitä varmuuskopio.** Aja sen jälkeen kaksi
+`sqlite3 studyhub.db < ...` -komentoa myös olemassa olevalle tietokannalle. `CREATE TABLE IF NOT EXISTS`
+sekä `INSERT OR IGNORE` lisäävät vain puuttuvat taulut ja alkuarvot. Nykyisiä käyttäjiä ja
+materiaaleja ei poisteta.
+
+**Älä lataa `studyhub.db`-tiedostoa GitHubiin.** Se kuuluu `.gitignore`-sääntöihin.
+Tämä on paikalliseen kehityskäyttöön tarkoitettu sovellus. Tuotantokäytössä pitäisi asettaa
+ympäristömuuttuja `STUDYHUB_SECRET_KEY` turvalliseksi pysyväksi salaisuudeksi ja käyttää HTTPS:ää.
 
 ## Testaus selaimessa
 
-1. Avaa etusivu ja luo tunnus kohdasta **Rekisteröidy**.
-2. Lisää materiaali: nimi, kuvaus, https-linkki, aihealue ja materiaalityyppi.
-3. Tarkista, että uusi materiaali näkyy etusivulla ja sitä klikkaamalla avautuu tietosivu.
-4. Valitse materiaalin tietosivulta **Muokkaa**, muuta nimeä ja tallenna.
-5. Hae uutta nimeä etusivun hakukentällä. Kokeile myös hakua, joka ei tuota tuloksia.
-6. Valitse omalta materiaalilta **Poista** ja vahvista poistaminen.
-7. Kirjaudu ulos ja luo toinen käyttäjätunnus. Varmista, että muiden materiaalit näkyvät
-   mutta niiden muokkaaminen ja poistaminen ei ole sallittua.
+1. Rekisteröidy ja kirjaudu sisään.
+2. Lisää materiaali, valitse aihe, tyyppi ja useita avainsanoja. Tarkista tiedot materiaalin sivulla.
+3. Muokkaa materiaalia, kokeile hakua ja poista materiaali.
+4. Avaa lisääjän nimeä klikkaamalla käyttäjäsivu ja tarkista tilastot sekä materiaaliluettelo.
+5. Lisää kommentti materiaaliin ja kokeile muokkaamista sekä poistamista.
+6. Luo toinen tunnus ja kokeile nähdä ensimmäisen käyttäjän materiaalit, profiili ja kommentit.
+7. Varmista, että toisen käyttäjän materiaaleja tai kommentteja ei voi muokata tai poistaa.
+8. Testaa virheelliset syötteet, tyhjä kommentti, liian monta avainsanaa ja CSRF-tunnisteen puuttuminen.
 
-Automatisoidut testit (Flaskin mukana tuleva test client ja Pythonin `unittest`):
+Testit (Python `unittest` ja Flaskin oma test client):
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-## Tiedostorakenne
+## Toteutustapa
 
-- `app.py` – Flask-reitit, lomakkeiden tarkistus ja CSRF-suojaus
-- `db.py` – SQLite-yhteys ja SQL-kyselyiden suorittaminen
-- `users.py` – käyttäjien tietokantatoiminnot
-- `materials.py` – materiaalien tietokantatoiminnot
-- `config.py` – paikalliset asetukset
-- `schema.sql` ja `init.sql` – taulut ja luokittelujen alkuarvot
-- `templates/` – HTML-sivupohjat
-- `static/style.css` – itse kirjoitettu CSS
+- `app.py` – Flask-reitit, lomakkeet, käyttöoikeudet ja CSRF-tarkistukset
+- `db.py` – SQLite-tietokantayhteys sekä suorien SQL-kyselyiden apufunktiot
+- `users.py`, `materials.py`, `comments.py` – tietokantatoiminnot
+- `schema.sql` ja `init.sql` – taulut, viiteavaimet ja luokittelujen alkuarvot
+- `templates/` – erilliset HTML/Jinja-sivupohjat
+- `static/style.css` – itse kirjoitettu ulkoasu ilman JavaScriptiä
 - `tests/` – automaattiset testit
 
-Sovellus on toteutettu kurssin esimerkkisovelluksen rakennetta mukaillen:
-Flask, suorat SQL-kyselyt ja erilliset HTML- ja CSS-tiedostot.
-Sovellus on tarkoitettu paikalliseen kehityskäyttöön. Älä julkaise Flaskin
-kehityspalvelinta suoraan internetiin.
+Flaskin lisäksi ei asenneta muita erillisiä Python-kirjastoja. Koodi, taulut ja sarakkeet
+on nimetty englanniksi. Syötteet tarkistetaan, SQL-lauseet parametroidaan ja omistajuus
+sekä CSRF-tunniste tarkistetaan muutoksia tekevissä pyynnöissä.

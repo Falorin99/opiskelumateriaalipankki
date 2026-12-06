@@ -40,6 +40,18 @@
         {% endfor %}
       </select>
     </div>
+    <fieldset class="field">
+      <legend>Avainsanat (valitse korkeintaan kolme)</legend>
+      <div class="checkbox-list">
+        {% for tag in tags %}
+          <label class="checkbox-option">
+            <input type="checkbox" name="tag_ids" value="{{ tag['id'] }}"
+                   {% if tag['id']|string in form['tag_ids']|map('string')|list %}checked{% endif %}>
+            {{ tag['name'] }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
     <div class="actions">
       <button class="button" type="submit">Tallenna</button>
       <a href="{{ url_for('index') }}">Peruuta</a>

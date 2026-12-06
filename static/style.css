@@ -54,3 +54,11 @@
     .comment:last-child { border-bottom:0; }
     .footer { text-align:center; font-size:.85rem; color:var(--muted); padding:18px; }
     @media(max-width:600px) { h1 { font-size:1.6rem; } .nav { gap:10px; } }
+
+/* Checkboxes should not inherit the full-width form field styling. */
+.checkbox-list { display:flex; flex-wrap:wrap; gap:9px 18px; margin-top:10px; }
+.checkbox-option { display:flex; align-items:center; gap:7px; font-weight:normal; }
+.checkbox-option input { width:auto; }
+fieldset.field { border:1px solid var(--border); border-radius:8px; padding:12px; }
+.comments-panel { margin-top:22px; }
+.comments-panel .comment .actions { margin-top:7px; }

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel">
+  <h1>Käyttäjä: {{ user['username'] }}</h1>
+  <p class="muted">Lisättyjä materiaaleja: <strong>{{ material_count }}</strong> ·
+     Kirjoitettuja kommentteja: <strong>{{ comment_count }}</strong></p>
+</section>
+<h2>Käyttäjän materiaalit</h2>
+{% if materials %}
+  <div class="grid">
+    {% for material in materials %}{% include '_material_card.html' %}{% endfor %}
+  </div>
+{% else %}
+  <p class="panel">Käyttäjä ei ole vielä lisännyt materiaaleja.</p>
+{% endif %}
+{% endblock %}

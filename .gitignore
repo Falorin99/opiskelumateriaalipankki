@@ -1,0 +1,15 @@
+# Local database and journals
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Python and local environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+.pytest_cache/

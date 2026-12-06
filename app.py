@@ -9,6 +9,7 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 import config
 import materials
 import users
+import comments
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -83,6 +84,7 @@ def collect_material_form():
         "url": request.form.get("url", "").strip(),
         "subject_id": request.form.get("subject_id", ""),
         "type_id": request.form.get("type_id", ""),
+        "tag_ids": request.form.getlist("tag_ids"),
     }
     errors = []
     if not 3 <= len(form["title"]) <= 120:
@@ -97,13 +99,20 @@ def collect_material_form():
         errors.append("Valitse kelvollinen aihealue.")
     if type_id is None or not materials.type_exists(type_id):
         errors.append("Valitse kelvollinen materiaalityyppi.")
-    return form, errors, subject_id, type_id
+    raw_tags = form["tag_ids"]
+    tag_ids = [positive_integer(raw) for raw in raw_tags]
+    if (len(tag_ids) > 3 or None in tag_ids
+            or len(set(tag_ids)) != len(tag_ids)
+            or not materials.tags_exist(tag_ids)):
+        errors.append("Valitse korkeintaan kolme kelvollista avainsanaa.")
+    return form, errors, subject_id, type_id, tag_ids
 
 
 def material_form_page(title, action, form, errors):
     return render_template(
         "material_form.html", title=title, action=action, form=form,
-        errors=errors, subjects=materials.get_subjects(), types=materials.get_types()
+        errors=errors, subjects=materials.get_subjects(), types=materials.get_types(),
+        tags=materials.get_tags()
     )
 
 
@@ -187,7 +196,7 @@ def logout():
 def new_material():
     require_login()
     form = {"title": "", "description": "", "url": "",
-            "subject_id": "", "type_id": ""}
+            "subject_id": "", "type_id": "", "tag_ids": []}
     return material_form_page("Lisää materiaali", url_for("create_material"), form, [])
 
 
@@ -195,13 +204,13 @@ def new_material():
 def create_material():
     require_login()
     check_csrf()
-    form, errors, subject_id, type_id = collect_material_form()
+    form, errors, subject_id, type_id, tag_ids = collect_material_form()
     if errors:
         return material_form_page("Lisää materiaali", url_for("create_material"),
                                   form, errors), 400
-    material_id = materials.add_material(
+    material_id = materials.add_material_with_tags(
         form["title"], form["description"], form["url"],
-        subject_id, type_id, g.user["id"])
+        subject_id, type_id, g.user["id"], tag_ids)
     flash("Materiaali lisätty.", "success")
     return redirect(url_for("material_detail", material_id=material_id))
 
@@ -212,7 +221,9 @@ def material_detail(material_id):
     if material is None:
         abort(404)
     return render_template("material_detail.html", title=material["title"],
-                           material=material)
+                           material=material,
+                           material_tags=materials.get_tags_for_material(material_id),
+                           comments=comments.get_comments(material_id))
 
 
 @app.route("/materials/<int:material_id>/edit")
@@ -221,6 +232,7 @@ def edit_material(material_id):
     material = get_owned_material(material_id)
     form = {key: material[key] for key in
             ("title", "description", "url", "subject_id", "type_id")}
+    form["tag_ids"] = list(map(str, materials.get_tag_ids(material_id)))
     return material_form_page("Muokkaa materiaalia",
                               url_for("update_material", material_id=material_id), form, [])
 
@@ -230,13 +242,14 @@ def update_material(material_id):
     require_login()
     check_csrf()
     get_owned_material(material_id)
-    form, errors, subject_id, type_id = collect_material_form()
+    form, errors, subject_id, type_id, tag_ids = collect_material_form()
     if errors:
         return material_form_page("Muokkaa materiaalia",
                                   url_for("update_material", material_id=material_id),
                                   form, errors), 400
-    materials.update_material(material_id, g.user["id"], form["title"],
-                              form["description"], form["url"], subject_id, type_id)
+    materials.update_material_with_tags(
+        material_id, g.user["id"], form["title"], form["description"],
+        form["url"], subject_id, type_id, tag_ids)
     flash("Materiaali päivitetty.", "success")
     return redirect(url_for("material_detail", material_id=material_id))
 
@@ -252,6 +265,68 @@ def delete_material(material_id):
         return redirect(url_for("index"))
     return render_template("material_delete.html", title="Poista materiaali",
                            material=material)
+
+
+@app.get("/users/<int:user_id>")
+def user_page(user_id):
+    user = users.get_user(user_id)
+    if user is None:
+        abort(404)
+    user_materials = materials.get_materials_by_user(user_id)
+    return render_template("user.html", title=user["username"], user=user,
+                           materials=user_materials, material_count=len(user_materials),
+                           comment_count=comments.count_comments_by_user(user_id))
+
+
+def get_owned_comment(comment_id):
+    comment = comments.get_comment(comment_id)
+    if comment is None:
+        abort(404)
+    if g.user is None or comment["user_id"] != g.user["id"]:
+        abort(403)
+    return comment
+
+
+@app.post("/materials/<int:material_id>/comments")
+def create_comment(material_id):
+    require_login()
+    check_csrf()
+    if materials.get_material(material_id) is None:
+        abort(404)
+    content = request.form.get("content", "").strip()
+    if not 1 <= len(content) <= 1000:
+        flash("Kommentin pituuden on oltava 1–1000 merkkiä.", "error")
+        return redirect(url_for("material_detail", material_id=material_id))
+    comments.add_comment(material_id, g.user["id"], content)
+    flash("Kommentti lisätty.", "success")
+    return redirect(url_for("material_detail", material_id=material_id))
+
+
+@app.route("/comments/<int:comment_id>/edit", methods=["GET", "POST"])
+def edit_comment(comment_id):
+    require_login()
+    comment = get_owned_comment(comment_id)
+    content = comment["content"]
+    if request.method == "POST":
+        check_csrf()
+        content = request.form.get("content", "").strip()
+        if 1 <= len(content) <= 1000:
+            comments.update_comment(comment_id, g.user["id"], content)
+            flash("Kommentti päivitetty.", "success")
+            return redirect(url_for("material_detail", material_id=comment["material_id"]))
+        flash("Kommentin pituuden on oltava 1–1000 merkkiä.", "error")
+    return render_template("comment_edit.html", title="Muokkaa kommenttia",
+                           comment=comment, content=content)
+
+
+@app.post("/comments/<int:comment_id>/delete")
+def delete_comment(comment_id):
+    require_login()
+    check_csrf()
+    comment = get_owned_comment(comment_id)
+    comments.delete_comment(comment_id, g.user["id"])
+    flash("Kommentti poistettu.", "success")
+    return redirect(url_for("material_detail", material_id=comment["material_id"]))
 
 
 @app.errorhandler(400)

@@ -6,7 +6,7 @@
     <span class="tag">{{ material['type_name'] }}</span>
   </div>
   <small class="muted">Lisännyt
-    {{ material['username'] }}
+    <a href="{{ url_for('user_page', user_id=material['user_id']) }}">{{ material['username'] }}</a>
     · {{ material['created_at'] }}
   </small>
 </article>

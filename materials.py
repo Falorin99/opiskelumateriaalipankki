@@ -74,3 +74,80 @@ def delete_material(material_id, user_id):
     """The user_id check prevents another user from deleting the material."""
     db.execute("DELETE FROM materials WHERE id = ? AND user_id = ?",
                [material_id, user_id])
+
+
+# Additional classification and user-page queries.
+def get_tags():
+    return db.query("SELECT id, name FROM tags ORDER BY id")
+
+
+def get_tag_ids(material_id):
+    rows = db.query("SELECT tag_id FROM material_tags WHERE material_id = ?", [material_id])
+    return [row["tag_id"] for row in rows]
+
+
+def get_tags_for_material(material_id):
+    return db.query("""
+        SELECT tags.name FROM tags
+        JOIN material_tags ON material_tags.tag_id = tags.id
+        WHERE material_tags.material_id = ? ORDER BY tags.name
+    """, [material_id])
+
+
+def tags_exist(tag_ids):
+    if not tag_ids:
+        return True
+    marks = ",".join("?" for _ in tag_ids)
+    rows = db.query(f"SELECT id FROM tags WHERE id IN ({marks})", tag_ids)
+    return len(rows) == len(tag_ids)
+
+
+def get_materials_by_user(user_id):
+    return db.query(MATERIAL_JOIN +
+                    " WHERE materials.user_id = ? ORDER BY materials.id DESC", [user_id])
+
+
+def add_material_with_tags(title, description, url, subject_id, type_id, user_id, tag_ids):
+    """Write a material and all selected tags in one transaction."""
+    connection = db.get_connection()
+    try:
+        cursor = connection.execute("""
+            INSERT INTO materials (title, description, url, subject_id, type_id, user_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, [title, description, url, subject_id, type_id, user_id])
+        material_id = cursor.lastrowid
+        connection.executemany(
+            "INSERT INTO material_tags (material_id, tag_id) VALUES (?, ?)",
+            [(material_id, tag_id) for tag_id in tag_ids],
+        )
+        connection.commit()
+        return material_id
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def update_material_with_tags(material_id, user_id, title, description, url,
+                              subject_id, type_id, tag_ids):
+    connection = db.get_connection()
+    try:
+        cursor = connection.execute("""
+            UPDATE materials SET title = ?, description = ?, url = ?,
+                subject_id = ?, type_id = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND user_id = ?
+        """, [title, description, url, subject_id, type_id, material_id, user_id])
+        if cursor.rowcount != 1:
+            raise ValueError("Material not found or owned by another user")
+        connection.execute("DELETE FROM material_tags WHERE material_id = ?", [material_id])
+        connection.executemany(
+            "INSERT INTO material_tags (material_id, tag_id) VALUES (?, ?)",
+            [(material_id, tag_id) for tag_id in tag_ids],
+        )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()

@@ -11,3 +11,10 @@ INSERT OR IGNORE INTO material_types (name) VALUES ('Artikkeli');
 INSERT OR IGNORE INTO material_types (name) VALUES ('Kirja');
 INSERT OR IGNORE INTO material_types (name) VALUES ('Verkkokurssi');
 INSERT OR IGNORE INTO material_types (name) VALUES ('Opas');
+
+-- Yhdelle materiaalille voi valita useita avainsanoja.
+INSERT OR IGNORE INTO tags (name) VALUES ('Aloittelijoille');
+INSERT OR IGNORE INTO tags (name) VALUES ('Harjoituksia');
+INSERT OR IGNORE INTO tags (name) VALUES ('Syventävä');
+INSERT OR IGNORE INTO tags (name) VALUES ('Suomenkielinen');
+INSERT OR IGNORE INTO tags (name) VALUES ('Englanninkielinen');

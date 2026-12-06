@@ -13,7 +13,7 @@
     <a href="{{ url_for('index') }}">Materiaalit</a>
     {% if g.user %}
       <a href="{{ url_for('new_material') }}">Lisää materiaali</a>
-      <span>{{ g.user['username'] }}</span>
+      <a href="{{ url_for('user_page', user_id=g.user['id']) }}">Oma profiili</a>
       <form class="logout-form" method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="nav-button" type="submit">Kirjaudu ulos</button>

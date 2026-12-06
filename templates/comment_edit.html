@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="panel wide">
+  <h1>Muokkaa kommenttia</h1>
+  <form method="post" action="{{ url_for('edit_comment', comment_id=comment['id']) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="content">Kommentti</label>
+    <textarea id="content" name="content" maxlength="1000" required>{{ content }}</textarea>
+    <div class="actions">
+      <button class="button" type="submit">Tallenna</button>
+      <a href="{{ url_for('material_detail', material_id=comment['material_id']) }}">Peruuta</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
