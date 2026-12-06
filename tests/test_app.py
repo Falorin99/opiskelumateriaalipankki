@@ -54,7 +54,9 @@ class StudyHubTests(unittest.TestCase):
 
     def test_front_page_and_static_css(self):
         self.assertEqual(self.client.get("/").status_code, 200)
-        self.assertEqual(self.client.get("/static/style.css").status_code, 200)
+        css_response = self.client.get("/static/style.css")
+        self.assertEqual(css_response.status_code, 200)
+        css_response.close()
         self.assertIn(b'Hae materiaaleja', self.client.get("/").data)
 
     def test_register_login_logout(self):
@@ -168,7 +170,8 @@ class StudyHubTests(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Good tutorial!", response.data)
-        self.assertIn(b"1", self.client.get("/users/1").data)
+        self.assertIn("Kirjoitettuja kommentteja: <strong>1</strong>",
+                      self.client.get("/users/1").get_data(as_text=True))
         self.assertEqual(self.client.get("/comments/1/edit").status_code, 200)
         self.logout()
         self.register("student2")
