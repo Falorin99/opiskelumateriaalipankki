@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS materials (
 CREATE INDEX IF NOT EXISTS idx_materials_user ON materials(user_id);
 CREATE INDEX IF NOT EXISTS idx_materials_created ON materials(created_at);
 
--- Kommentit ovat materiaaleihin liittyvia toissijaisia tietokohteita.
+-- Comments are secondary items linked to study materials.
 CREATE TABLE IF NOT EXISTS comments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE INDEX IF NOT EXISTS idx_comments_material ON comments(material_id);
 CREATE INDEX IF NOT EXISTS idx_comments_user ON comments(user_id);
 
--- Materiaalilla voi olla useita tarkentavia avainsanoja.
+-- A material can have multiple descriptive tags.
 CREATE TABLE IF NOT EXISTS tags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
